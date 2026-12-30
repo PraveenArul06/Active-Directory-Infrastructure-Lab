@@ -1,119 +1,313 @@
 # Active Directory Infrastructure Lab
 
-This project documents an Active Directory lab environment built in VMware
-Workstation Pro. The lab demonstrates core Windows Server infrastructure
-services and domain administration tasks in an isolated environment.
+## Project Overview
 
-## Lab Overview
+This project involved designing, deploying, and configuring a Windows Server 2022 Active Directory environment using VMware Workstation Pro.
 
-The environment includes:
+The lab simulates a small business network with a centralized domain controller and two domain-joined Windows client machines.
 
-- Active Directory Domain Services (AD DS)
-- DNS
-- DHCP
-- Group Policy Objects (GPO)
-- Department-based user accounts
-- Security groups
-- Windows client computers joined to the domain
+The environment includes Active Directory Domain Services (AD DS), DNS, DHCP, Organizational Units (OUs), security groups, Group Policy, and client integration.
 
-## Goals
+The objective was to gain practical experience deploying and administering a Windows domain environment while developing foundational systems administration and network troubleshooting skills.
 
-- Build a Windows domain environment from scratch
-- Centralize authentication and authorization
-- Organize users and resources by department
-- Configure and manage domain network services
-- Apply policies consistently across domain computers
-- Practice common Active Directory troubleshooting tasks
+## Technologies Used
 
-## Environment
+| Technology | Purpose |
+|---|---|
+| VMware Workstation Pro | Virtual machine hosting and network configuration |
+| Windows Server 2022 | Server operating system |
+| Active Directory Domain Services | Centralized domain and account management |
+| DNS | Domain and hostname resolution |
+| DHCP | Automatic client IP address assignment |
+| Group Policy Management | Centralized policy management |
+| Windows Client VMs | Domain-joined workstations |
+| PowerShell and Command Prompt | Administration and troubleshooting |
 
-The lab is intended to run in VMware Workstation Pro.
+## Network Architecture
 
-The virtual machines should include:
+The lab uses a private VMware Host-Only network to allow communication between the server and client virtual machines.
 
-- A Windows Server domain controller
-- One or more Windows client machines
-- A private virtual network for the lab
+VMware's built-in DHCP service was disabled on VMnet10. The Windows Server DHCP service handles IP address distribution.
 
-## Core Configuration
+### Network Configuration
 
-### 1. Domain Controller
+| Component | Configuration |
+|---|---|
+| Virtual Network | VMnet10 |
+| Network Type | Host-Only |
+| Network Address | 192.168.10.0/24 |
+| Subnet Mask | 255.255.255.0 |
+| Domain Name | praveen.corp |
+| Domain Controller | SERVER01 |
+| DNS Server | 192.168.10.10 |
 
-- Install Windows Server
-- Configure a static IP address
-- Promote the server to a domain controller
-- Install Active Directory Domain Services
+### Device Configuration
 
-### 2. DNS
+| Device | Hostname | IP Address | Role |
+|---|---|---|---|
+| Server | SERVER01 | 192.168.10.10 | Domain Controller, DNS, DHCP |
+| Client 1 | CLIENT01 | 192.168.10.100 | Domain Workstation |
+| Client 2 | CLIENT02 | 192.168.10.101 | Domain Workstation |
 
-- Install and configure DNS
-- Verify that AD-integrated DNS zones are created
-- Test name resolution from domain computers
+The server uses a static IP address. Both client machines receive their IP addresses through DHCP.
 
-### 3. DHCP
+## 1. Windows Server Configuration
 
-- Install and configure the DHCP server role
-- Create an IPv4 scope for the lab network
-- Configure the domain controller or router address as the DNS server
-- Authorize DHCP in Active Directory
+Deployed Windows Server 2022 as the primary server for the lab.
 
-### 4. Active Directory Structure
+Configured the server with the following settings:
 
-- Create organizational units for departments
-- Create user accounts and place them in the appropriate organizational units
-- Create security groups and assign users based on their roles
-- Add domain computers to the appropriate organizational units
+- Hostname: SERVER01
+- Static IPv4 address: 192.168.10.10
+- Subnet mask: 255.255.255.0
+- Primary DNS suffix: praveen.corp
 
-### 5. Group Policy
+Installed and configured the server roles required to provide centralized network services.
 
-- Create and link GPOs at the domain or organizational unit level
-- Configure user and computer settings for the lab
-- Use `gpupdate /force` and `gpresult` to validate policy application
+## 2. Active Directory Domain Services
 
-### 6. Domain Clients
+Installed and configured Active Directory Domain Services.
 
-- Configure client network settings
-- Join Windows clients to the domain
-- Sign in with a domain account
-- Verify DNS, DHCP, authentication, and policy behavior
+Created the domain:
 
-## Recommended Validation
+`praveen.corp`
 
-Run the following checks after configuration:
+Configured the domain structure using Organizational Units to organize departmental accounts.
 
-- Verify domain and DNS health
-- Confirm that DHCP leases are issued
-- Join a client computer to the domain
-- Confirm domain account login on a client
-- Verify group membership
-- Verify that linked GPOs apply to the correct users and computers
+### Organizational Unit Structure
 
-Useful PowerShell commands include:
-
-```powershell
-Get-ADDomain
-Get-ADUser -Filter *
-Get-ADGroup -Filter *
-Get-DnsServerZone
-Get-DhcpServerv4Scope
-Get-GPO -All
+```text
+praveen.corp
+│
+└── STAFF
+    ├── Finance
+    ├── HR
+    ├── IT
+    └── Sales
 ```
 
-Useful client commands include:
+Created departmental user accounts and security groups.
 
-```powershell
-ipconfig /all
-Get-ADComputer $env:COMPUTERNAME
+### Security Groups
+
+- SG-IT
+- SG-HR
+- SG-Finance
+- SG-Sales
+
+The departmental structure provides a foundation for centralized user administration and policy management.
+
+## 3. DNS Configuration
+
+Configured DNS on SERVER01 to support Active Directory and internal network name resolution.
+
+### Configuration
+
+- Created the `praveen.corp` forward lookup zone.
+- Configured host records for SERVER01, CLIENT01, and CLIENT02.
+- Configured reverse lookup records.
+- Verified hostname resolution.
+- Tested reverse DNS resolution using `nslookup`.
+
+### DNS Verification Commands
+
+Forward lookup:
+
+```cmd
+nslookup praveen.corp
+nslookup SERVER01.praveen.corp
+```
+
+Reverse lookup:
+
+```cmd
+nslookup 192.168.10.10
+nslookup 192.168.10.100
+nslookup 192.168.10.101
+```
+
+The tests successfully resolved the domain controller and both client workstations.
+
+## 4. DHCP Configuration
+
+Installed and configured the DHCP Server role on SERVER01.
+
+Created an IPv4 DHCP scope to automatically assign addresses to domain clients.
+
+### DHCP Scope Configuration
+
+| Setting | Value |
+|---|---|
+| Network | 192.168.10.0/24 |
+| Starting IP Address | 192.168.10.100 |
+| Ending IP Address | 192.168.10.200 |
+| Subnet Mask | 255.255.255.0 |
+| Lease Duration | 8 days |
+| DNS Server (Option 006) | 192.168.10.10 |
+| DNS Domain Name (Option 015) | praveen.corp |
+
+### DHCP Verification
+
+Verified that both client machines successfully received DHCP leases.
+
+| Client | Assigned IP Address |
+|---|---|
+| CLIENT01 | 192.168.10.100 |
+| CLIENT02 | 192.168.10.101 |
+
+Confirmed the active DHCP scope and client leases through DHCP Manager and PowerShell.
+
+## 5. Group Policy Management
+
+Used Group Policy Management to create and link Group Policy Objects for centralized policy administration.
+
+### Configured Group Policy Objects
+
+- GPO_Corp_Password
+- GPO_Employee_Desktop
+- GPO_IT_Restrictions
+
+Linked the policies within the domain and relevant Organizational Units.
+
+### Group Policy Verification
+
+Used the following commands on domain-joined clients:
+
+Force Group Policy update:
+
+```cmd
 gpupdate /force
+```
+
+View applied Group Policies:
+
+```cmd
 gpresult /r
 ```
 
-## Security Considerations
+### Verification Results
 
-This lab is designed for learning and testing. Keep it isolated from production
-systems and use lab-only credentials and configurations. Do not expose the lab
-domain controller or virtual network to untrusted networks.
+- CLIENT01 successfully applied GPO_Employee_Desktop and GPO_IT_Restrictions.
+- CLIENT02 successfully applied GPO_Employee_Desktop.
 
-## Author
+Group Policy application was verified using the Resultant Set of Policy output.
 
-Praveen Arul
+## 6. Client Domain Integration
+
+Joined two Windows client virtual machines to the `praveen.corp` domain.
+
+### Domain-Joined Computers
+
+- CLIENT01
+- CLIENT02
+
+Verified domain membership and confirmed that both clients could locate the domain controller.
+
+### Verification Commands
+
+Check the logged-in domain account:
+
+```cmd
+whoami
+```
+
+Check domain membership:
+
+```cmd
+systeminfo | findstr /B /C:"Domain"
+```
+
+Discover the domain controller:
+
+```cmd
+nltest /dsgetdc:praveen.corp
+```
+
+Verify the computer's secure channel:
+
+```powershell
+Test-ComputerSecureChannel -Verbose
+```
+
+### Results
+
+Both client machines:
+
+- Successfully joined the `praveen.corp` domain.
+- Received DHCP addresses from SERVER01.
+- Successfully discovered SERVER01 as their domain controller.
+- Passed the secure channel verification test.
+- Successfully authenticated using domain accounts.
+
+## 7. Testing and Validation
+
+Performed several tests to verify that the infrastructure and domain services were functioning correctly.
+
+| Test | Result |
+|---|---|
+| VMware Host-Only network configuration | Successful |
+| Windows Server static IP configuration | Successful |
+| Active Directory domain deployment | Successful |
+| Organizational Unit creation | Successful |
+| Domain user creation | Successful |
+| Security group creation | Successful |
+| DNS forward lookup | Successful |
+| DNS reverse lookup | Successful |
+| DHCP scope configuration | Successful |
+| DHCP client address assignment | Successful |
+| DHCP DNS scope options | Verified |
+| CLIENT01 domain joining | Successful |
+| CLIENT02 domain joining | Successful |
+| Domain controller discovery | Successful |
+| Group Policy application | Verified |
+| CLIENT01 secure channel test | Successful |
+| CLIENT02 secure channel test | Successful |
+
+## 8. Skills Demonstrated
+
+Through this project, I developed practical experience with:
+
+- Windows Server 2022 Administration
+- Active Directory Domain Services (AD DS)
+- Domain and Organizational Unit Management
+- User and Security Group Administration
+- DNS Configuration and Troubleshooting
+- DHCP Scope Configuration and Management
+- Group Policy Management
+- Windows Domain Integration
+- VMware Workstation Pro
+- PowerShell Administration
+- Windows Command-Line Tools
+- Network Configuration and Troubleshooting
+
+## Repository Structure
+
+```text
+Active-Directory-Infrastructure-Lab/
+│
+├── README.md
+│
+├── Documentation/
+│   ├── Network-Configuration.md
+│   ├── Active-Directory.md
+│   ├── DNS-DHCP.md
+│   ├── Group-Policy.md
+│   └── Testing-and-Troubleshooting.md
+│
+├── Screenshots/
+│   ├── 01-VMware-Network/
+│   ├── 02-Windows-Server/
+│   ├── 03-Active-Directory/
+│   ├── 04-DNS-DHCP/
+│   ├── 05-Group-Policy/
+│   ├── 06-Client-Integration/
+│   └── 07-Testing/
+│
+└── Network-Diagram/
+```
+
+## Project Status
+
+Core infrastructure deployment, domain configuration, client integration, and service verification are complete.
+
+This project provided hands-on experience building and administering a Windows Server domain environment in a virtualized network.
